@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 
-export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
+export function AuthForm({ mode, next = '/' }: { mode: 'sign-in' | 'sign-up'; next?: string }) {
   const router = useRouter()
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -34,7 +34,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
       )
       return
     }
-    router.push('/')
+    router.push(next)
     router.refresh()
   }
 
@@ -116,7 +116,7 @@ export function AuthForm({ mode }: { mode: 'sign-in' | 'sign-up' }) {
           <p className="mt-6 text-center text-sm text-muted-foreground">
             {isSignUp ? 'Already have an account? ' : "Don't have an account? "}
             <Link
-              href={isSignUp ? '/sign-in' : '/sign-up'}
+              href={`${isSignUp ? '/sign-in' : '/sign-up'}${next !== '/' ? `?next=${encodeURIComponent(next)}` : ''}`}
               className="font-medium text-foreground underline-offset-4 hover:underline"
             >
               {isSignUp ? 'Sign in' : 'Create one'}

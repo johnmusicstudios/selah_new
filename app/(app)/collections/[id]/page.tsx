@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/session'
 import { getCollection, listSongs } from '@/lib/queries'
 import { CollectionDetail } from '@/components/collections/collection-detail'
+import { toVisibility } from '@/lib/sharing'
 
 type Props = { params: Promise<{ id: string }> }
 
@@ -21,7 +22,14 @@ export default async function CollectionPage({ params }: Props) {
 
   return (
     <CollectionDetail
-      collection={{ id: collection.id, name: collection.name, description: collection.description }}
+      collection={{
+        id: collection.id,
+        name: collection.name,
+        description: collection.description,
+        visibility: toVisibility(collection.visibility),
+        shareToken: collection.shareToken,
+        sourceAuthor: collection.sourceAuthor,
+      }}
       items={collection.items.map((item) => ({
         ...item,
         accidental: item.accidental === 'flat' ? 'flat' : 'sharp',

@@ -17,7 +17,7 @@ export function BottomNav() {
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-30 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
     >
-      <ul className="mx-auto grid max-w-md grid-cols-3 px-3 py-1.5">
+      <ul className="mx-auto grid max-w-md grid-cols-4 px-3 py-1.5">
         {NAV_ITEMS.map((item) => {
           const active = optimisticHref ? optimisticHref === item.href : item.match(pathname)
           const Icon = item.icon

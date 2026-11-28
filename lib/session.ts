@@ -13,6 +13,11 @@ export async function requireUser() {
   return session.user
 }
 
+/** Only same-origin relative paths are allowed as post-sign-in destinations. */
+export function safeNext(next: string | undefined) {
+  return next && next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/'
+}
+
 export async function getUserId() {
   const session = await getSession()
   if (!session?.user) throw new Error('Unauthorized')

@@ -3,7 +3,8 @@
 import { useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowLeft, ArrowUp, Minus, MoreHorizontal, Pencil, Play, Plus, Trash2, X } from 'lucide-react'
+import { ArrowDown, ArrowLeft, ArrowUp, Minus, MoreHorizontal, Pencil, Play, Plus, Share2, Trash2, X } from 'lucide-react'
+import { ShareDialog, type Visibility } from '@/components/sharing/share-dialog'
 import { toast } from 'sonner'
 import {
   deleteCollection,
@@ -36,7 +37,14 @@ type Item = {
 }
 
 type Props = {
-  collection: { id: string; name: string; description: string }
+  collection: {
+    id: string
+    name: string
+    description: string
+    visibility: Visibility
+    shareToken: string | null
+    sourceAuthor: string
+  }
   items: Item[]
   allSongs: { id: string; title: string; artist: string; key: string }[]
 }
@@ -46,6 +54,7 @@ export function CollectionDetail({ collection, items, allSongs }: Props) {
   const [editOpen, setEditOpen] = useState(false)
   const [addOpen, setAddOpen] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [pending, startTransition] = useTransition()
 
   function run(action: () => Promise<unknown>, error: string) {
@@ -62,6 +71,15 @@ export function CollectionDetail({ collection, items, allSongs }: Props) {
 
   return (
     <div className="flex flex-col gap-5">
+      <ShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        kind="collection"
+        id={collection.id}
+        title={collection.name}
+        visibility={collection.visibility}
+        shareToken={collection.shareToken}
+      />
       <div className="flex items-start gap-2">
         <Link
           href="/collections"
@@ -73,9 +91,18 @@ export function CollectionDetail({ collection, items, allSongs }: Props) {
         <div className="min-w-0 flex-1">
           <h1 className="text-balance text-2xl font-semibold tracking-tight text-foreground">{collection.name}</h1>
           <p className="text-sm text-muted-foreground">
-            {items.length} {items.length === 1 ? 'song' : 'songs'}
+            {[
+              `${items.length} ${items.length === 1 ? 'song' : 'songs'}`,
+              collection.sourceAuthor ? `Copied from ${collection.sourceAuthor}` : null,
+              collection.visibility === 'public' ? 'Public' : collection.visibility === 'link' ? 'Shared by link' : null,
+            ]
+              .filter(Boolean)
+              .join(' · ')}
           </p>
         </div>
+        <Button variant="outline" size="icon-lg" onClick={() => setShareOpen(true)} aria-label="Share collection" className="shrink-0">
+          <Share2 aria-hidden />
+        </Button>
         <DropdownMenu>
           <DropdownMenuTrigger
             render={<Button variant="outline" size="icon-lg" aria-label="Collection actions" className="shrink-0" />}
