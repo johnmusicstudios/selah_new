@@ -1,0 +1,41 @@
+{
+  "name": "my-project",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@12.3.4",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start"
+  },
+  "dependencies": {
+    "@base-ui/react": "latest",
+    "@vercel/analytics": "latest",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.454.0",
+    "next": "16.2.0",
+    "react": "^19",
+    "react-dom": "^19",
+    "shadcn": "latest",
+    "tailwind-merge": "^2.5.5",
+    "tw-animate-css": "latest",
+    "drizzle-orm": "latest",
+    "better-auth": "latest",
+    "next-themes": "latest",
+    "sonner": "latest",
+    "pg": "latest",
+    "server-only": "latest",
+    "tailwindcss-animate": "^1.0.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.3",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "postcss": "^8.5",
+    "tailwindcss": "4.3.3",
+    "typescript": "^5",
+    "tw-animate-css": "^1.3.3"
+  }
+}
