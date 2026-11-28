@@ -70,9 +70,9 @@
   --input: oklch(0.89 0.014 265);
   --ring: oklch(0.56 0.13 272);
   --chord: oklch(0.52 0.19 27);
-  --note-l: 0.44;
-  --note-l-range: 0.12;
-  --note-c: 0.17;
+  --note-low: oklch(0.5 0.19 258);
+  --note-mid: oklch(0.52 0.15 150);
+  --note-high: oklch(0.62 0.19 48);
   --highlight: oklch(0.56 0.13 272);
   --chart-1: oklch(0.56 0.13 272);
   --chart-2: oklch(0.52 0.19 27);
@@ -111,9 +111,9 @@
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.72 0.12 272);
   --chord: oklch(0.75 0.15 35);
-  --note-l: 0.66;
-  --note-l-range: 0.2;
-  --note-c: 0.15;
+  --note-low: oklch(0.72 0.15 250);
+  --note-mid: oklch(0.78 0.17 150);
+  --note-high: oklch(0.79 0.16 58);
   --highlight: oklch(0.72 0.12 272);
   --chart-1: oklch(0.72 0.12 272);
   --chart-2: oklch(0.75 0.15 35);

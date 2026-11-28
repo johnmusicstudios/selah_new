@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 
 const OCTAVE_WORD = { low: 'low', mid: 'middle', high: 'high' } as const
 
-/** A melody note: colored along the low→high spectrum, with a dot below (low) or above (high) like jianpu notation. */
+/** A melody note: blue (low), green (mid) or orange (high), with a dot below (low) or above (high) like jianpu notation. */
 export function NoteMark({ note, className }: { note: MelodyNote; className?: string }) {
   const octave = octaveOf(note.octave)
   return (

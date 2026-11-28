@@ -11,7 +11,15 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
-import { convertChordsOverLyrics, countNotes, type Accidental, type SheetMode } from '@/lib/music'
+import {
+  NOTES_ONLY_RE,
+  applyHiddenEdit,
+  convertChordsOverLyrics,
+  countNotes,
+  hideMarks,
+  type Accidental,
+  type SheetMode,
+} from '@/lib/music'
 import { cn } from '@/lib/utils'
 import { ChordDock } from './chord-dock'
 import { KeySelect, spellKey } from './key-select'
@@ -54,6 +62,12 @@ export function SongEditor({ song, initialMode = 'chords' }: Props) {
 
   const dirty = JSON.stringify(form) !== savedSnapshot.current
   const noteCount = useMemo(() => countNotes(form.lyrics), [form.lyrics])
+  // Melody notes are hidden in the Chords textarea so they never get in the way of typing chords.
+  const chordText = useMemo(() => hideMarks(form.lyrics, NOTES_ONLY_RE), [form.lyrics])
+
+  function setChordText(next: string) {
+    setForm((f) => ({ ...f, lyrics: applyHiddenEdit(f.lyrics, NOTES_ONLY_RE, next) }))
+  }
 
   const flush = useCallback(async (): Promise<void> => {
     if (timer.current) {
@@ -95,6 +109,8 @@ export function SongEditor({ song, initialMode = 'chords' }: Props) {
     timer.current = setTimeout(() => void flush(), AUTOSAVE_DELAY)
   }, [form, dirty, flush])
 
+  useEffect(() => () => void flush(), [flush])
+
   useEffect(() => {
     if (status !== 'error') return
     const retry = setTimeout(() => void flush(), 4000)
@@ -134,15 +150,15 @@ export function SongEditor({ song, initialMode = 'chords' }: Props) {
   function insertChord(chord: string) {
     const { start, end } = selection.current
     const token = `[${chord}]`
-    const text = form.lyrics
+    const text = chordText
     pendingCaret.current = start + token.length
-    update('lyrics', text.slice(0, start) + token + text.slice(end))
+    setChordText(text.slice(0, start) + token + text.slice(end))
     toast.success(`Inserted ${chord}`, { duration: 900, id: 'chord-insert' })
   }
 
   function deleteChordBeforeCursor() {
     const { start } = selection.current
-    const before = form.lyrics.slice(0, start)
+    const before = chordText.slice(0, start)
     const m = before.match(/\[[^\]]*\]\s*$/)
     if (!m) {
       toast('No chord right before the cursor', { id: 'chord-insert' })
@@ -150,7 +166,7 @@ export function SongEditor({ song, initialMode = 'chords' }: Props) {
     }
     const from = start - m[0].length
     pendingCaret.current = from
-    update('lyrics', form.lyrics.slice(0, from) + form.lyrics.slice(start))
+    setChordText(chordText.slice(0, from) + chordText.slice(start))
   }
 
   function convertPasted() {
@@ -385,9 +401,9 @@ export function SongEditor({ song, initialMode = 'chords' }: Props) {
             <Textarea
               id="song-lyrics"
               ref={textareaRef}
-              value={form.lyrics}
+              value={chordText}
               onChange={(e) => {
-                update('lyrics', e.target.value)
+                setChordText(e.target.value)
                 selection.current = { start: e.target.selectionStart, end: e.target.selectionEnd }
               }}
               onSelect={trackSelection}
@@ -401,7 +417,8 @@ export function SongEditor({ song, initialMode = 'chords' }: Props) {
               Tap in the lyrics to place the cursor, then tap a chord above. Lines like{' '}
               <code className="rounded bg-muted px-1">Verse 1</code> or <code className="rounded bg-muted px-1">Chorus</code>{' '}
               become section headings. Start a line with <code className="rounded bg-muted px-1">#</code> for a performance
-              note. Melody notes appear as <code className="rounded bg-muted px-1">{'{C4 E4}'}</code> and are edited in Notes mode.
+              note. Melody notes are hidden here so they don&apos;t get in the way; they stay on their words and are edited in
+              Notes mode.
             </p>
           </section>
           </>
