@@ -61,6 +61,11 @@ export const songs = pgTable('songs', {
   accidental: text('accidental').notNull().default('sharp'),
   lyrics: text('lyrics').notNull().default(''),
   notes: text('notes').notNull().default(''),
+  visibility: text('visibility').notNull().default('private'),
+  shareToken: text('shareToken').unique(),
+  sourceSongId: uuid('sourceSongId'),
+  sourceAuthor: text('sourceAuthor').notNull().default(''),
+  copyCount: integer('copyCount').notNull().default(0),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })
@@ -70,6 +75,11 @@ export const collections = pgTable('collections', {
   userId: text('userId').notNull(),
   name: text('name').notNull(),
   description: text('description').notNull().default(''),
+  visibility: text('visibility').notNull().default('private'),
+  shareToken: text('shareToken').unique(),
+  sourceCollectionId: uuid('sourceCollectionId'),
+  sourceAuthor: text('sourceAuthor').notNull().default(''),
+  copyCount: integer('copyCount').notNull().default(0),
   createdAt: timestamp('createdAt').notNull().defaultNow(),
   updatedAt: timestamp('updatedAt').notNull().defaultNow(),
 })

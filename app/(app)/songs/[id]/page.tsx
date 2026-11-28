@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { requireUser } from '@/lib/session'
 import { getCollection, getSong, getSongCollectionIds, listCollections } from '@/lib/queries'
 import { SongViewer } from '@/components/songs/song-viewer'
+import { toVisibility } from '@/lib/sharing'
 
 type Props = {
   params: Promise<{ id: string }>
@@ -56,6 +57,9 @@ export default async function SongPage({ params, searchParams }: Props) {
         accidental: song.accidental === 'flat' ? 'flat' : 'sharp',
         lyrics: song.lyrics,
         notes: song.notes,
+        visibility: toVisibility(song.visibility),
+        shareToken: song.shareToken,
+        sourceAuthor: song.sourceAuthor,
       }}
       collections={collections.map((c) => ({ id: c.id, name: c.name }))}
       memberOf={memberOf}

@@ -14,6 +14,7 @@ import {
   Pencil,
   Plus,
   RotateCcw,
+  Share2,
   Sun,
   Trash2,
 } from 'lucide-react'
@@ -34,6 +35,7 @@ import { cn } from '@/lib/utils'
 import { KeySelect } from './key-select'
 import { SongSheet, type SheetView } from './song-sheet'
 import { AddToCollections } from './add-to-collections'
+import { ShareDialog, type Visibility } from '@/components/sharing/share-dialog'
 
 type Props = {
   song: {
@@ -45,6 +47,9 @@ type Props = {
     accidental: Accidental
     lyrics: string
     notes: string
+    visibility: Visibility
+    shareToken: string | null
+    sourceAuthor: string
   }
   collections: { id: string; name: string }[]
   memberOf: string[]
@@ -70,6 +75,7 @@ export function SongViewer({ song, collections, memberOf, context }: Props) {
   const [canWakeLock, setCanWakeLock] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [collectionsOpen, setCollectionsOpen] = useState(false)
+  const [shareOpen, setShareOpen] = useState(false)
   const [pending, startTransition] = useTransition()
 
   const shift = normalizeSteps(steps)
@@ -171,7 +177,20 @@ export function SongViewer({ song, collections, memberOf, context }: Props) {
           <p className="text-sm text-muted-foreground">
             {[song.artist, `Original key ${song.key}`, song.timeSignature ? `${song.timeSignature} time` : null].filter(Boolean).join(' · ')}
           </p>
+          {(song.sourceAuthor || song.visibility !== 'private') && (
+            <p className="mt-1 text-xs text-muted-foreground">
+              {[
+                song.sourceAuthor ? `Copied from ${song.sourceAuthor}` : null,
+                song.visibility === 'public' ? 'Public' : song.visibility === 'link' ? 'Shared by link' : null,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+            </p>
+          )}
         </div>
+        <Button variant="outline" size="icon-lg" onClick={() => setShareOpen(true)} aria-label="Share song" className="shrink-0">
+          <Share2 aria-hidden />
+        </Button>
         <Link href={`/songs/${song.id}/edit`} className={cn(buttonVariants({ variant: 'outline', size: 'lg' }), 'shrink-0 px-3')}>
           <Pencil aria-hidden /> <span className="hidden sm:inline">Edit</span>
           <span className="sr-only sm:hidden">Edit song</span>
@@ -356,6 +375,16 @@ export function SongViewer({ song, collections, memberOf, context }: Props) {
           )}
         </nav>
       )}
+
+      <ShareDialog
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        kind="song"
+        id={song.id}
+        title={song.title}
+        visibility={song.visibility}
+        shareToken={song.shareToken}
+      />
 
       <AddToCollections
         open={collectionsOpen}
