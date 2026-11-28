@@ -107,19 +107,108 @@ export function octaveOf(octave: number): OctaveId {
   return octave <= 3 ? 'low' : octave >= 5 ? 'high' : 'mid'
 }
 
-/**
- * Position of a note on the low→high spectrum (0 = C3, 1 = B5).
- * Hue runs from deep violet (bassy) through teal and green to warm amber (bright).
- */
-export function noteSpectrum(note: MelodyNote) {
-  const idx = Math.max(0, noteIndex(note.name))
-  const t = Math.min(1, Math.max(0, (note.octave * 12 + idx - 36) / 35))
-  return { t, hue: Math.round(290 - t * 230) }
+/** One fixed color per octave: low = blue, mid = green, high = orange. */
+export const OCTAVE_COLOR: Record<OctaveId, string> = {
+  low: 'var(--note-low)',
+  mid: 'var(--note-mid)',
+  high: 'var(--note-high)',
 }
 
 export function noteColor(note: MelodyNote) {
-  const { t, hue } = noteSpectrum(note)
-  return `oklch(calc(var(--note-l) + ${t.toFixed(3)} * var(--note-l-range)) var(--note-c) ${hue})`
+  return OCTAVE_COLOR[octaveOf(note.octave)]
+}
+
+/** Distinct melody notes already used in the text, most used first. */
+export function usedNotes(text: string, limit = 12): MelodyNote[] {
+  const counts = new Map<string, { note: MelodyNote; count: number; first: number }>()
+  let order = 0
+  for (const m of text.matchAll(NOTE_TOKEN_RE)) {
+    for (const note of parseNoteList(m[1])) {
+      const key = `${note.name}${note.octave}`
+      const entry = counts.get(key)
+      if (entry) entry.count++
+      else counts.set(key, { note, count: 1, first: order++ })
+    }
+  }
+  return [...counts.values()]
+    .sort((a, b) => b.count - a.count || a.first - b.first)
+    .slice(0, limit)
+    .map((e) => e.note)
+}
+
+/* ---------- Editing text while hiding inline tokens ---------- */
+
+type HiddenMark = { at: number; token: string }
+
+export const NOTES_ONLY_RE = NOTE_TOKEN_RE
+export const CHORDS_AND_NOTES_RE = new RegExp(`\\[[^\\]]*\\]|${NOTE_TOKEN_RE.source}`, 'g')
+
+function splitMarks(text: string, pattern: RegExp) {
+  const marks: HiddenMark[] = []
+  let plain = ''
+  let last = 0
+  for (const m of text.matchAll(new RegExp(pattern.source, 'g'))) {
+    const at = m.index ?? 0
+    plain += text.slice(last, at)
+    marks.push({ at: plain.length, token: m[0] })
+    last = at + m[0].length
+  }
+  plain += text.slice(last)
+  return { plain, marks }
+}
+
+function joinMarks(plain: string, marks: HiddenMark[]) {
+  let out = ''
+  let last = 0
+  for (const mark of marks) {
+    const at = Math.min(Math.max(mark.at, last), plain.length)
+    out += plain.slice(last, at) + mark.token
+    last = at
+  }
+  return out + plain.slice(last)
+}
+
+/** The text with the given tokens (e.g. melody notes) removed, for editing in a plain textarea. */
+export function hideMarks(text: string, pattern: RegExp) {
+  return splitMarks(text, pattern).plain
+}
+
+/**
+ * Applies an edit made to the hidden-token view back onto the full text.
+ * Tokens outside the edited range stay attached to their words; tokens inside a deleted range are dropped.
+ */
+export function applyHiddenEdit(text: string, pattern: RegExp, nextPlain: string) {
+  const { plain, marks } = splitMarks(text, pattern)
+  if (plain === nextPlain) return text
+
+  let prefix = 0
+  const maxPrefix = Math.min(plain.length, nextPlain.length)
+  while (prefix < maxPrefix && plain[prefix] === nextPlain[prefix]) prefix++
+  let suffix = 0
+  while (
+    suffix < plain.length - prefix &&
+    suffix < nextPlain.length - prefix &&
+    plain[plain.length - 1 - suffix] === nextPlain[nextPlain.length - 1 - suffix]
+  )
+    suffix++
+
+  const oldEnd = plain.length - suffix
+  const removed = plain.slice(prefix, oldEnd)
+  const inserted = nextPlain.slice(prefix, nextPlain.length - suffix)
+  const delta = nextPlain.length - plain.length
+  const wordDeleted = !inserted && /\S/.test(removed)
+  const newWordTyped = !removed && /\s$/.test(inserted)
+
+  const kept: HiddenMark[] = []
+  for (const mark of marks) {
+    if (mark.at < prefix) kept.push(mark)
+    else if (mark.at === prefix && prefix < oldEnd) {
+      if (!wordDeleted) kept.push(mark)
+    } else if (mark.at === prefix && newWordTyped) kept.push({ ...mark, at: mark.at + delta })
+    else if (mark.at === prefix) kept.push(mark)
+    else if (mark.at >= oldEnd) kept.push({ ...mark, at: mark.at + delta })
+  }
+  return joinMarks(nextPlain, kept)
 }
 
 export function noteFrequency(note: MelodyNote) {
