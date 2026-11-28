@@ -2,8 +2,9 @@ import type { MetadataRoute } from 'next'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: '/',
     name: 'Selah',
-    short_name: 'Songbook',
+    short_name: 'Selah',
     description: 'Lyrics, chords and setlists for worship teams.',
     start_url: '/',
     scope: '/',
@@ -15,11 +16,19 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
-      { src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
     shortcuts: [
-      { name: 'New song', url: '/songs/new' },
-      { name: 'Collections', url: '/collections' },
+      {
+        name: 'New song',
+        url: '/songs/new',
+        icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
+      {
+        name: 'Collections',
+        url: '/collections',
+        icons: [{ src: '/icon-192.png', sizes: '192x192', type: 'image/png' }],
+      },
     ],
   }
 }

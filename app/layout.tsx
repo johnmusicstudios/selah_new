@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   generator: 'v0.app',
   appleWebApp: {
     capable: true,
-    title: 'Songbook',
+    title: 'Selah',
     statusBarStyle: 'black-translucent',
   },
   icons: {

@@ -1,13 +1,15 @@
-const VERSION = 'songbook-v1'
+const VERSION = 'selah-v2'
 const STATIC_CACHE = `${VERSION}-static`
 const PAGE_CACHE = `${VERSION}-pages`
 const OFFLINE_URL = '/offline'
+const PRECACHE = [OFFLINE_URL, '/manifest.webmanifest', '/icon-192.png', '/icon-512.png', '/brand/selah-emblem.png']
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(STATIC_CACHE)
-      .then((cache) => cache.addAll([OFFLINE_URL, '/icon-192.png', '/icon-512.png']))
+      // cache: 'reload' bypasses the HTTP cache so a new worker never precaches stale files.
+      .then((cache) => cache.addAll(PRECACHE.map((url) => new Request(url, { cache: 'reload' }))))
       .then(() => self.skipWaiting()),
   )
 })
@@ -22,18 +24,21 @@ self.addEventListener('activate', (event) => {
 })
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'clear-pages') caches.delete(PAGE_CACHE)
+  if (event.data === 'clear-pages') event.waitUntil(caches.delete(PAGE_CACHE))
 })
+
+function isStaticAsset(url) {
+  return url.pathname.startsWith('/_next/static/') || /\.(png|jpg|jpeg|svg|ico|webp|woff2?)$/.test(url.pathname)
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event
   if (request.method !== 'GET') return
   const url = new URL(request.url)
   if (url.origin !== self.location.origin) return
-  if (url.pathname.startsWith('/api/')) return
+  if (url.pathname.startsWith('/api/') || url.pathname === '/sw.js') return
 
-  // Hashed build assets never change, so serve them cache-first.
-  if (url.pathname.startsWith('/_next/static/') || /\.(png|svg|ico|woff2?)$/.test(url.pathname)) {
+  if (isStaticAsset(url)) {
     event.respondWith(
       caches.match(request).then(
         (cached) =>
@@ -55,14 +60,17 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((res) => {
-          if (res.ok && !res.redirected) {
+          if (res.ok && !res.redirected && res.type === 'basic') {
             const copy = res.clone()
             caches.open(PAGE_CACHE).then((c) => c.put(request, copy))
           }
           return res
         })
         .catch(() =>
-          caches.match(request).then((cached) => cached || caches.match(OFFLINE_URL)),
+          caches
+            .match(request, { ignoreSearch: true })
+            .then((cached) => cached || caches.match(OFFLINE_URL))
+            .then((res) => res || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } })),
         ),
     )
   }
