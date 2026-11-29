@@ -56,7 +56,7 @@ export default function RootLayout({
           <Toaster position="top-center" />
         </ThemeProvider>
         <ServiceWorkerRegister />
-        {process.env.NODE_ENV === 'production' && <Analytics />}
+        <Analytics />
       </body>
     </html>
   )
